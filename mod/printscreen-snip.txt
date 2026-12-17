@@ -1,0 +1,2 @@
+# Start the native Windows screen-clipping shortcut with WinRust.
+startup PrintScreenSnip = "%LOCALAPPDATA%\WinRust\PrintScreenSnip\PrintScreenSnip.exe"
