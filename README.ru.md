@@ -16,7 +16,15 @@
 
 Утилита на C# регистрирует одну клавишу через `RegisterHotKey` без автоповтора и вызывает `ms-screenclip:` средствами Windows. Не устанавливает обработчик всех нажатий, не читает буфер и не меняет настройки Windows. При ошибке регистрации завершает работу (код 1409 обычно означает, что клавиша занята).
 
-## Установка
+## Установка — выберите один вариант
+
+### Один файл мода (с загрузкой EXE)
+
+Сохраните [printscreen-snip.txt](https://raw.githubusercontent.com/mirsup/WinRust-Native-Snipping-Tool/main/store/printscreen-snip.txt) в `%APPDATA%\WinRust\mods\`, затем выйдите из учётной записи Windows и войдите снова. Не перезаписывайте существующий мод. Это предложение для каталога, а не официальное одобрение WinRust.
+
+[Команда PowerShell](store/bootstrap.ps1) запрашивает согласие перед скачиванием неподписанного **PrintScreenSnip.exe v1.0.0** из GitHub Releases. По умолчанию выбрано «Нет». SHA-256 зафиксирован в моде и проверяется перед установкой и каждым запуском. Проверенная копия работает без сети. При несовпадении файл не запускается и не заменяется. Автообновления нет. Чтобы удалить эту версию, удалите мод, завершите PrintScreenSnip в диспетчере задач и удалите `%LOCALAPPDATA%\WinRust\PrintScreenSnip\PrintScreenSnip.exe`. Хеш защищает от подмены EXE, но не от вредоносного мода или издателя.
+
+### Офлайн-мод из ZIP
 
 1. Скачайте **`WinRust-Native-Snipping-Tool-windows-x64.zip`** и `SHA256SUMS.txt` из [Releases](https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/latest). Сравните `Get-FileHash .\WinRust-Native-Snipping-Tool-windows-x64.zip` с SHA-256 для ZIP. Архив *Source code* не содержит готовой программы.
 2. Распакуйте ZIP, проверьте скрипты и запустите `./install.ps1` в PowerShell из распакованной папки от обычного пользователя. Права администратора и онлайн-установщик не нужны. Цифровой подписи у EXE нет.
