@@ -9,7 +9,7 @@ $null = [IO.Directory]::CreateDirectory((Join-Path $stage 'mod'))
 try {
     Copy-Item -LiteralPath (Join-Path $root "build\$exe") -Destination $stage
     Copy-Item -LiteralPath (Join-Path $root "mod\printscreen-snip.txt") -Destination (Join-Path $stage 'mod')
-    foreach ($file in 'install.ps1','uninstall.ps1','LICENSE','README.md','README.ru.md','CHANGELOG.md') {
+    foreach ($file in 'install.ps1','uninstall.ps1','elevated.ps1','LICENSE','README.md','README.ru.md','CHANGELOG.md') {
         Copy-Item -LiteralPath (Join-Path $root $file) -Destination $stage
     }
     Add-Type -AssemblyName System.IO.Compression.FileSystem

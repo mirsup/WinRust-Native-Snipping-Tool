@@ -16,6 +16,12 @@ try {
     $pe = [BitConverter]::ToInt32($data,60)
     if ([BitConverter]::ToUInt16($data,0) -ne 0x5a4d -or [BitConverter]::ToUInt32($data,$pe) -ne 0x4550 -or
         [BitConverter]::ToUInt16($data,$pe+4) -ne 0x8664 -or [BitConverter]::ToUInt16($data,$pe+92) -ne 2) { throw 'Not an x64 Windows GUI executable' }
+    $admin = Join-Path $pkg 'elevated.ps1'
+    & $admin -Sha256 (Get-FileHash -LiteralPath $binary).Hash -WhatIf
+    & $admin -Remove -WhatIf
+    $rejected = $false
+    try { & $admin -Sha256 ('0' * 64) -WhatIf } catch { $rejected = $_.Exception.Message -match 'SHA-256 mismatch' }
+    if (!$rejected) { throw 'Elevated mode did not reject an invalid EXE hash' }
     $install = Join-Path $pkg 'install.ps1'
     $uninstall = Join-Path $pkg 'uninstall.ps1'
     $exe = Join-Path $env:LOCALAPPDATA 'WinRust\PrintScreenSnip\PrintScreenSnip.exe'

@@ -34,6 +34,15 @@ The [PowerShell command](store/bootstrap.ps1) asks before downloading the unsign
 
 **Remove or upgrade:** run `./uninstall.ps1` from the same extracted ZIP before installing another version. Use `-CompanionOnly` again if appropriate. Removing just the mod stops future autostart, not a running helper. The scripts refuse to replace or delete different files. WinRust itself is not patched.
 
+### Optional: Print Screen over elevated windows (offline ZIP, v1.1.0+)
+
+If Print Screen works in ordinary apps but not over an elevated app or WinRust Start, try this separate mode. It does not bypass remote-client input capture or the UAC secure desktop.
+
+1. Remove the previous startup mod and close PrintScreenSnip. Do **not** combine the modes. Verify the release ZIP and review `elevated.ps1`. The unsigned hotkey receiver will run as administrator.
+2. In the extracted folder, open **64-bit Windows PowerShell 5.1 as administrator**, using your own account with UAC enabled. Run `./elevated.ps1 -Sha256 EXE_HASH`, replacing `EXE_HASH` with the 64 hex characters for **PrintScreenSnip.exe**, not the ZIP, from that release's `SHA256SUMS.txt`. Add `-WhatIf` to preview.
+3. The installer copies verified bytes to a protected per-account folder in Program Files and creates two visible tasks. The receiver runs immediately and at sign-in with highest user privileges (not SYSTEM). Only the second, on-demand task invokes `ms-screenclip:` with **standard rights**. No downloads or stored passwords.
+4. To remove both tasks and this copy, run `./elevated.ps1 -Remove` from the same elevated shell. Then reinstall the regular mod if desired. The online mod is a separate standard-user option pinned to v1.0.0.
+
 ## Build and verify
 
 On Windows x64 with .NET Framework 4.x, run `./build.ps1` in Windows PowerShell. The result is `build/PrintScreenSnip.exe`. On Windows run `./scripts/package.ps1` then `./scripts/test.ps1` to test the ZIP in a temporary profile without launching the helper. [Actions](https://github.com/mirsup/WinRust-Native-Snipping-Tool/actions) builds on pushes to `main` and on PRs. A `v*` tag publishes the ZIP, EXE and SHA-256 checksums. CI does not test an interactive WinRust session.
