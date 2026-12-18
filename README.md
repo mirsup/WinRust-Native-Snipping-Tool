@@ -1,50 +1,37 @@
 # Native Snipping Tool · WinRust
 
-[Русский](README.ru.md) · [Latest release](https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/latest) · [Issues](https://github.com/mirsup/WinRust-Native-Snipping-Tool/issues)
+[Русский](README.ru.md) · [Download printscreen-snip.txt](https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/latest/download/printscreen-snip.txt) · [Issues](https://github.com/mirsup/WinRust-Native-Snipping-Tool/issues)
 
-Press **Print Screen** (PrtSc) to open the original Windows capture toolbar directly, without starting Explorer. Use Snipping Tool's **Text Actions / text extraction (OCR)** where available. This utility launches the toolbar; it does not take pictures or run OCR itself.
+Open the original Windows screen capture toolbar with **Print Screen**. Text Actions / text extraction (OCR) depend on your version of Snipping Tool.
 
-**Tested:** Windows 11 x64 with WinRust 0.8.4. **Windows 10 needs testing.** Snip & Sketch, toolbar features and OCR availability differ by OS and app version. Requires .NET Framework 4.x and a working `ms-screenclip:` handler.
+**Required:** WinRust → Bar settings → Windows and notifications → turn **Intercept Win+Shift+S / PrtSc** **off**. This is not the region-capture toggle. Check that Win + R → `ms-screenclip:` opens the toolbar. No other app should own Print Screen.
 
-### Before you start
+## Install one file
 
-1. In WinRust **Bar settings → Windows and notifications**, turn **Intercept Win+Shift+S / PrtSc** off. This is not the region-capture toggle. The setting affects both keys; this helper binds only PrtSc.
-2. Press Win + R, enter `ms-screenclip:` and press Enter. If the toolbar does not appear, repair or update the Windows capture app first.
-3. If another utility already owns Print Screen, release its binding. The tested Windows configuration had its own Print Screen snipping switch off.
+1. Save **[printscreen-snip.txt](https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/latest/download/printscreen-snip.txt)** to `%APPDATA%\WinRust\mods\`. Keep the `.txt` extension. No ZIP, terminal commands or manual hash entry.
+2. Sign out and back in. WinRust runs the startup line when `rs-launcher` starts, not when you copy a file. Installing through the store would run it immediately.
+3. Review the download prompt. Choose **Yes** and approve Windows UAC for `PrintScreenSnipSetup.exe` using your own account. The unsigned **Print Screen listener runs as administrator** so it can also work with elevated windows such as WinRust Start. Declining cancels installation.
 
-### What runs
+Windows 11 x64 with WinRust 0.8.4: native hotkey behavior tested. Windows 10 **needs testing**. Requires Windows PowerShell 5.1, .NET Framework 4.x and an administrator account with UAC enabled. No guarantee while a remote client captures input or on the UAC secure desktop.
 
-A C# helper registers one non-repeating global hotkey with `RegisterHotKey`. On keypress it invokes `ms-screenclip:` using the Windows shell. It has no keyboard hook, does not read the clipboard and does not change Windows settings. If registration fails, the app exits (Windows error 1409 usually means the key is taken).
+## What gets installed
 
-## Install — choose one method
+The [mod command](store/bootstrap.ps1) downloads one version-specific [installer](src/HotkeySetup.cs) from GitHub Releases and checks its pinned SHA-256 **before** requesting elevation. It contains the helper, not a second download. Only the current account is configured. The installer stores the executable under a protected Program Files directory and creates visible, on-demand Task Scheduler entries. No SYSTEM account, saved password, hidden login trigger or changes to WinRust binaries.
 
-### Single-file mod (online, optional)
+WinRust requests the task on each login. The mod checks the installed helper against its second pinned digest first. A valid installation needs no more downloads or UAC prompts. A mismatched file is not replaced or started. Trust the mod source as well as the hash: this is third-party code, not an official WinRust component.
 
-Save [printscreen-snip.txt](https://raw.githubusercontent.com/mirsup/WinRust-Native-Snipping-Tool/main/store/printscreen-snip.txt) in `%APPDATA%\WinRust\mods\`, then sign out and back in. Do not overwrite an existing mod. This is a proposed catalog entry, not an official WinRust endorsement.
+The listener registers only PrtSc through `RegisterHotKey`. A second, standard-user task opens `ms-screenclip:` on demand. The helper does not capture screenshots, handle OCR or read the clipboard.
 
-The [PowerShell command](store/bootstrap.ps1) asks before downloading the unsigned **PrintScreenSnip.exe v1.0.0** from GitHub Releases. No is the default. It checks a pinned SHA-256 before installing and before each launch. A matching cached EXE runs offline; an unexpected file is neither run nor replaced. No automatic upgrades. To remove it, delete the mod, close PrintScreenSnip in Task Manager and remove `%LOCALAPPDATA%\WinRust\PrintScreenSnip\PrintScreenSnip.exe` if installed this way. Pinning protects against changed assets, not a malicious mod or publisher.
+## Remove or upgrade
 
-### Offline mod bundled in the ZIP
+Delete the `.txt` to prevent future starts. To stop the helper and remove its tasks and program files, right-click **[PrintScreenSnipSetup.exe](https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/latest/download/PrintScreenSnipSetup.exe)** from your installed release, choose **Run as administrator** and confirm removal. Remove previous versions before upgrading. For the old v1.1.0 elevated installation, use that ZIP’s `./elevated.ps1 -Remove` first. Do not mix startup methods.
 
-1. Download **`WinRust-Native-Snipping-Tool-windows-x64.zip`** and `SHA256SUMS.txt` from [Releases](https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/latest). Compare `Get-FileHash .\WinRust-Native-Snipping-Tool-windows-x64.zip` with the SHA-256 listed for that ZIP. Do not use GitHub's *Source code* archive for installation.
-2. Extract the ZIP, review the scripts, and run `./install.ps1` from PowerShell in the extracted folder as your normal Windows user. No administrator access or online installer is required. The EXE is not code-signed.
-3. The script copies `PrintScreenSnip.exe` to `%LOCALAPPDATA%\WinRust\PrintScreenSnip\`, installs the [startup mod](mod/printscreen-snip.txt) at `%APPDATA%\WinRust\mods\printscreen-snip.txt` and starts the helper. WinRust's `rs-launcher` starts it on future logins.
+<details><summary>Offline package and build instructions</summary>
 
-**Manual installation:** copy the EXE and mod to those two locations, then run the EXE once. Create the directories if needed. The `.txt` file by itself does not contain, download or compile the executable. `-CompanionOnly` installs only the EXE if you manage the mod separately. `-NoStart` skips the first launch.
+The [ZIP](https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/latest) remains available for a standard-user installation without downloads or elevation. Use `./install.ps1` and `./uninstall.ps1` from the extracted ZIP as a normal user. This method may not work over elevated windows. It uses `mod/printscreen-snip.txt`, not the online release asset.
 
-**Remove or upgrade:** run `./uninstall.ps1` from the same extracted ZIP before installing another version. Use `-CompanionOnly` again if appropriate. Removing just the mod stops future autostart, not a running helper. The scripts refuse to replace or delete different files. WinRust itself is not patched.
+Build the listener with `./build.ps1`. In Windows PowerShell run `./scripts/package.ps1`, `./scripts/test.ps1`, `./scripts/store-mod.ps1` and `./scripts/test-store.ps1`. [Actions](https://github.com/mirsup/WinRust-Native-Snipping-Tool/actions) generates the final `.txt` and hashes from each tagged build. `store/printscreen-snip.txt` on main mirrors the published release. CI simulates user interaction and task launch; it does not automate UAC approval.
 
-### Optional: Print Screen over elevated windows (offline ZIP, v1.1.0+)
+</details>
 
-If Print Screen works in ordinary apps but not over an elevated app or WinRust Start, try this separate mode. It does not bypass remote-client input capture or the UAC secure desktop.
-
-1. Remove the previous startup mod and close PrintScreenSnip. Do **not** combine the modes. Verify the release ZIP and review `elevated.ps1`. The unsigned hotkey receiver will run as administrator.
-2. In the extracted folder, open **64-bit Windows PowerShell 5.1 as administrator**, using your own account with UAC enabled. Run `./elevated.ps1 -Sha256 EXE_HASH`, replacing `EXE_HASH` with the 64 hex characters for **PrintScreenSnip.exe**, not the ZIP, from that release's `SHA256SUMS.txt`. Add `-WhatIf` to preview.
-3. The installer copies verified bytes to a protected per-account folder in Program Files and creates two visible tasks. The receiver runs immediately and at sign-in with highest user privileges (not SYSTEM). Only the second, on-demand task invokes `ms-screenclip:` with **standard rights**. No downloads or stored passwords.
-4. To remove both tasks and this copy, run `./elevated.ps1 -Remove` from the same elevated shell. Then reinstall the regular mod if desired. The online mod is a separate standard-user option pinned to v1.0.0.
-
-## Build and verify
-
-On Windows x64 with .NET Framework 4.x, run `./build.ps1` in Windows PowerShell. The result is `build/PrintScreenSnip.exe`. On Windows run `./scripts/package.ps1` then `./scripts/test.ps1` to test the ZIP in a temporary profile without launching the helper. [Actions](https://github.com/mirsup/WinRust-Native-Snipping-Tool/actions) builds on pushes to `main` and on PRs. A `v*` tag publishes the ZIP, EXE and SHA-256 checksums. CI does not test an interactive WinRust session.
-
-Independent companion for [WinRust](https://github.com/Lemxy/WinRust), not an official component. [MIT](LICENSE). Other companions: [Native Clipboard](https://github.com/mirsup/WinRust-Native-Clipboard) · [PWA Icons](https://github.com/mirsup/WinRust-PWA-Icons).
+[MIT](LICENSE) · [Native Clipboard](https://github.com/mirsup/WinRust-Native-Clipboard) · [PWA Icons](https://github.com/mirsup/WinRust-PWA-Icons)

@@ -1,2 +1,3 @@
-# Start the native Windows screen-clipping shortcut with WinRust.
+# WinRust: Bar settings > Windows and notifications > turn OFF Intercept Win+Shift+S / PrtSc.
+# ВАЖНО: WinRust → Настройки панели → Окна и уведомления → выключите «Перехватывать Win+Shift+S / PrtSc».
 startup PrintScreenSnip = "%LOCALAPPDATA%\WinRust\PrintScreenSnip\PrintScreenSnip.exe"

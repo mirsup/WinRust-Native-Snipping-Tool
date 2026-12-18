@@ -1,37 +1,46 @@
-# Review copy for the single-line WinRust startup command. Each non-comment line
-# is joined with spaces by scripts/store-mod.ps1. No second script is fetched.
+# Reviewable source for the one-file WinRust mod. Hashes are filled by the release build.
 $ErrorActionPreference = 'Stop';
 $app = 'PrintScreenSnip';
-$url = 'https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/download/v1.0.0/PrintScreenSnip.exe';
-$expected = 'cb7a8e6099be89ee9f34fbaf420bc36143a09048785ec176da24b918cc8f832d';
-$dir = Join-Path $env:LOCALAPPDATA 'WinRust\PrintScreenSnip';
-$exe = Join-Path $dir 'PrintScreenSnip.exe';
-function ConfirmDownload {
+$url = 'https://github.com/mirsup/WinRust-Native-Snipping-Tool/releases/download/__VERSION__/PrintScreenSnipSetup.exe';
+$setupHash = '__SETUP_SHA256__';
+$exeHash = '__EXE_SHA256__';
+$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value;
+$name = 'WinRust-' + $app + '-' + $sid;
+$exe = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) ($name + '\' + $app + '.exe');
+function Ask {
     Add-Type -AssemblyName System.Windows.Forms;
-    $message = 'Download and run the unsigned PrintScreenSnip v1.0.0 from ' + $url + ' ?' + [Environment]::NewLine + 'SHA-256: ' + $expected + [Environment]::NewLine + 'WinRust will start the verified copy at sign-in. Choose No to cancel.';
-    return [Windows.Forms.MessageBox]::Show($message, 'WinRust - Native Snipping Tool', 'YesNo', 'Question', 'Button2') -eq 'Yes';
+    $text = 'Download PrintScreenSnip __VERSION__ from GitHub? The unsigned Print Screen hotkey listener will run as administrator so it also works over elevated windows. Windows will ask for UAC approval once. WinRust starts it at sign-in. In WinRust bar settings, open Windows and notifications and turn off Intercept Win+Shift+S / PrtSc first.';
+    if ([cultureinfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'ru') { $text = 'Скачать PrintScreenSnip __VERSION__ с GitHub? Неподписанная программа будет запускаться от имени администратора для перехвата Print Screen поверх окон с повышенными правами. Подтвердите запрос Windows (UAC) один раз. WinRust запускает программу при входе. Сначала выключите в WinRust: Настройки панели → Окна и уведомления → «Перехватывать Win+Shift+S / PrtSc».' };
+    return [Windows.Forms.MessageBox]::Show(($text + [Environment]::NewLine + $url), 'WinRust - Native Snipping Tool', 'YesNo', 'Question', 'Button2') -eq 'Yes';
 };
-function ReportError($reason) {
-    Add-Type -AssemblyName System.Windows.Forms;
-    [void][Windows.Forms.MessageBox]::Show($reason, 'WinRust - Native Snipping Tool', 'OK', 'Error');
+function Report($reason) { Add-Type -AssemblyName System.Windows.Forms; [void][Windows.Forms.MessageBox]::Show($reason, 'WinRust - Native Snipping Tool', 'OK', 'Error') };
+function Install {
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N') + '-PrintScreenSnipSetup.exe');
+    try {
+        $ProgressPreference = 'SilentlyContinue';
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $tmp -TimeoutSec 45 -MaximumRedirection 5;
+        $stream = [IO.File]::OpenRead($tmp);
+        try {
+            if ((Get-FileHash -InputStream $stream -Algorithm SHA256).Hash -ne $setupHash) { throw 'Setup SHA-256 mismatch. Not run.' };
+            $result = Start-Process -FilePath $tmp -Verb RunAs -ArgumentList @('--install',$sid) -WorkingDirectory ([Environment]::SystemDirectory) -Wait -PassThru;
+            return $result.ExitCode -eq 0;
+        } finally { $stream.Dispose() };
+    } finally { [IO.File]::Delete($tmp) };
+};
+function StartListener {
+    $scheduler = New-Object -ComObject Schedule.Service;
+    $scheduler.Connect();
+    $task = $scheduler.GetFolder('\').GetTask($name);
+    $def = $task.Definition;
+    if ($def.Triggers.Count -ne 0 -or $def.Actions.Count -ne 1 -or $def.Actions.Item(1).Path -ne $exe -or $def.Actions.Item(1).Arguments -or $def.Principal.RunLevel -ne 1) { throw 'Unexpected or legacy task. Remove the previous version first.' };
+    if ($task.State -ne 4) { $null = $task.Run($null); Start-Sleep -Milliseconds 1500; if ($task.State -ne 4) { throw 'Listener did not start. Check hotkey conflicts. In WinRust bar settings, open Windows and notifications and turn off Intercept Win+Shift+S / PrtSc first.' } };
 };
 try {
     if (![IO.File]::Exists($exe)) {
-        if (!(ConfirmDownload)) { return };
-        $null = [IO.Directory]::CreateDirectory($dir);
-        $tmp = Join-Path $dir ([IO.Path]::GetRandomFileName());
-        try {
-            $ProgressPreference = 'SilentlyContinue';
-            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;
-            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $tmp -TimeoutSec 45 -MaximumRedirection 5;
-            if ((Get-FileHash -LiteralPath $tmp -Algorithm SHA256).Hash -ne $expected) { throw 'Download failed SHA-256 verification. Not installed.' };
-            [IO.File]::Move($tmp, $exe);
-        } finally { [IO.File]::Delete($tmp) };
+        if (!(Ask)) { return };
+        if (!(Install)) { return };
     };
-    # File.OpenRead allows other readers but denies writes and deletes through launch.
-    $stream = [IO.File]::OpenRead($exe);
-    try {
-        if ((Get-FileHash -InputStream $stream -Algorithm SHA256).Hash -ne $expected) { throw ('Unexpected SHA-256. Not started or replaced: ' + $exe) };
-        Start-Process -FilePath $exe -WorkingDirectory $dir;
-    } finally { $stream.Dispose() };
-} catch { ReportError $_.Exception.Message; exit 1 }
+    if ((Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash -ne $exeHash) { throw ('Helper SHA-256 mismatch. Not started: ' + $exe) };
+    StartListener;
+} catch { if ($_.Exception.NativeErrorCode -ne 1223) { Report $_.Exception.Message }; exit 1 }
